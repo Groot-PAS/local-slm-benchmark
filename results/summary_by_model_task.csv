@@ -1,0 +1,16 @@
+model,task_type,avg_tokens_per_second,avg_wall_clock_seconds,n_runs
+gemma2:9b,code_generation,7.51,100.08,6
+gemma2:9b,creative_writing,7.9,21.47,6
+gemma2:9b,factual_qa,8.32,31.9,6
+gemma2:9b,reasoning_math,8.33,22.22,6
+gemma2:9b,summarization,8.85,12.74,6
+llama3.1:8b,code_generation,10.47,59.46,6
+llama3.1:8b,creative_writing,11.69,17.39,6
+llama3.1:8b,factual_qa,11.53,24.73,6
+llama3.1:8b,reasoning_math,11.86,14.79,6
+llama3.1:8b,summarization,11.99,13.01,6
+phi3:mini,code_generation,22.19,78.95,6
+phi3:mini,creative_writing,27.98,18.12,6
+phi3:mini,factual_qa,27.48,17.4,6
+phi3:mini,reasoning_math,26.97,22.21,6
+phi3:mini,summarization,29.49,7.14,6

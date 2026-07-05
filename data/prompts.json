@@ -1,0 +1,79 @@
+{
+  "prompts": [
+    {
+      "id": "qa_1",
+      "task_type": "factual_qa",
+      "prompt": "What is the capital of Australia, and why is it not Sydney or Melbourne?"
+    },
+    {
+      "id": "qa_2",
+      "task_type": "factual_qa",
+      "prompt": "What causes the seasons on Earth? Explain in a few sentences."
+    },
+    {
+      "id": "qa_3",
+      "task_type": "factual_qa",
+      "prompt": "What is the difference between TCP and UDP?"
+    },
+    {
+      "id": "summarization_1",
+      "task_type": "summarization",
+      "prompt": "Summarize the plot of Romeo and Juliet in 3 sentences."
+    },
+    {
+      "id": "summarization_2",
+      "task_type": "summarization",
+      "prompt": "Summarize how photosynthesis works in 2-3 sentences, suitable for a 10-year-old."
+    },
+    {
+      "id": "summarization_3",
+      "task_type": "summarization",
+      "prompt": "Summarize the causes of World War 1 in under 100 words."
+    },
+    {
+      "id": "reasoning_1",
+      "task_type": "reasoning_math",
+      "prompt": "A train leaves City A at 60 km/h. Another train leaves City B, 300 km away, at 90 km/h heading toward City A at the same time. How long until they meet?"
+    },
+    {
+      "id": "reasoning_2",
+      "task_type": "reasoning_math",
+      "prompt": "If a shirt costs $40 after a 20% discount, what was the original price?"
+    },
+    {
+      "id": "reasoning_3",
+      "task_type": "reasoning_math",
+      "prompt": "You have 3 boxes. One contains only apples, one only oranges, one a mix of both. All labels are wrong. You may pick one fruit from one box to determine the contents of all three. How?"
+    },
+    {
+      "id": "code_1",
+      "task_type": "code_generation",
+      "prompt": "Write a C++ function that checks if a given string is a palindrome, ignoring case and spaces."
+    },
+    {
+      "id": "code_2",
+      "task_type": "code_generation",
+      "prompt": "Write a C++ function to find the second largest element in an array of integers."
+    },
+    {
+      "id": "code_3",
+      "task_type": "code_generation",
+      "prompt": "Write a C++ class implementing a basic stack using a dynamic array, with push, pop, and peek methods."
+    },
+    {
+      "id": "creative_1",
+      "task_type": "creative_writing",
+      "prompt": "Write a short paragraph about a lighthouse keeper's last night before the lighthouse gets automated."
+    },
+    {
+      "id": "creative_2",
+      "task_type": "creative_writing",
+      "prompt": "Write a short paragraph describing a busy morning in a small-town bakery."
+    },
+    {
+      "id": "creative_3",
+      "task_type": "creative_writing",
+      "prompt": "Write a short paragraph in the style of a noir detective story, describing a rainy city at night."
+    }
+  ]
+}

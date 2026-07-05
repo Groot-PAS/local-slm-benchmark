@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Local SLM App — Offline Inference Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #12181B;
+    --panel: #1A2226;
+    --panel-raised: #212B30;
+    --brass: #C98A3B;
+    --brass-dim: #8A6230;
+    --signal: #6FA787;
+    --warn: #B5533C;
+    --paper: #EDEAE2;
+    --mute: #838C90;
+    --hairline: #2A353A;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+
+  body {
+    margin: 0;
+    background: var(--ink);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(201,138,59,0.05), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(111,167,135,0.04), transparent 40%);
+    color: var(--paper);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 0 0 60px;
+  }
+
+  .wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ---------- Signal panel (signature element) ---------- */
+  .signal-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--hairline);
+    background: rgba(26,34,38,0.6);
+    backdrop-filter: blur(6px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .mascots { display: flex; gap: 18px; align-items: center; }
+  .mascot-slot { width: 30px; height: 30px; opacity: 0.35; transition: opacity 0.3s ease, transform 0.3s ease; }
+  .mascot-slot.active { opacity: 1; transform: translateY(-2px); }
+  .mascot-slot svg { width: 100%; height: 100%; display: block; }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: var(--signal);
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--signal);
+    box-shadow: 0 0 0 0 rgba(111,167,135,0.6);
+    animation: pulse 2.2s infinite;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(111,167,135,0.5); }
+    70%  { box-shadow: 0 0 0 8px rgba(111,167,135,0); }
+    100% { box-shadow: 0 0 0 0 rgba(111,167,135,0); }
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    padding: 56px 0 36px;
+    animation: rise 0.7s ease both;
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--brass);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 42px;
+    line-height: 1.1;
+    margin: 0 0 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  h1 span { color: var(--brass); }
+  .hero p {
+    font-size: 16px;
+    color: var(--mute);
+    max-width: 560px;
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  /* ---------- Model cards ---------- */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 36px 0;
+  }
+  @media (max-width: 720px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 18px;
+    cursor: pointer;
+    transition: border-color 0.25s ease, transform 0.15s ease, box-shadow 0.25s ease;
+    position: relative;
+  }
+  .card:hover { transform: translateY(-2px); }
+  .card.selected {
+    border-color: var(--brass);
+    box-shadow: 0 0 0 1px var(--brass), 0 8px 24px rgba(201,138,59,0.12);
+  }
+  .card-icon { width: 40px; height: 40px; margin-bottom: 12px; }
+  .card-icon svg { width: 100%; height: 100%; }
+  .card-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .card-desc {
+    font-size: 13px;
+    color: var(--mute);
+    line-height: 1.5;
+    margin-bottom: 14px;
+    min-height: 54px;
+  }
+  .card-stats {
+    display: flex;
+    gap: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+  }
+  .stat-chip {
+    background: var(--panel-raised);
+    border-radius: 5px;
+    padding: 4px 8px;
+    color: var(--paper);
+  }
+  .stat-chip b { color: var(--brass); font-weight: 600; }
+
+  /* ---------- Console ---------- */
+  .console-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: var(--mute);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--hairline);
+    border-left: 3px solid var(--brass);
+    border-radius: var(--radius);
+    color: var(--paper);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    padding: 16px;
+    min-height: 90px;
+    resize: vertical;
+    transition: border-color 0.2s ease;
+  }
+  textarea:focus {
+    outline: none;
+    border-color: var(--brass);
+  }
+  textarea::placeholder { color: var(--mute); }
+
+  .run-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 14px;
+  }
+
+  button.generate {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--ink);
+    background: var(--brass);
+    border: none;
+    border-radius: 8px;
+    padding: 13px 28px;
+    cursor: pointer;
+    transition: transform 0.08s ease, background 0.2s ease;
+  }
+  button.generate:hover { background: #dba158; }
+  button.generate:active { transform: scale(0.97); }
+  button.generate:disabled {
+    background: var(--panel-raised);
+    color: var(--mute);
+    cursor: wait;
+  }
+
+  /* ---------- Output ---------- */
+  .output-panel {
+    margin-top: 28px;
+    background: var(--panel);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: none;
+  }
+  .output-panel.visible { display: block; animation: rise 0.4s ease both; }
+
+  .output-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--hairline);
+    background: var(--panel-raised);
+  }
+  .output-header-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mute);
+  }
+  .output-model-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--brass);
+  }
+
+  .output-body {
+    padding: 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    color: var(--paper);
+    max-height: 420px;
+    overflow-y: auto;
+  }
+  .output-body .cursor {
+    display: inline-block;
+    width: 7px; height: 14px;
+    background: var(--brass);
+    margin-left: 2px;
+    animation: blink 1s steps(1) infinite;
+    vertical-align: middle;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .telemetry {
+    display: flex;
+    gap: 20px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--hairline);
+    background: var(--panel-raised);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--mute);
+  }
+  .telemetry b { color: var(--signal); }
+
+  footer {
+    margin-top: 50px;
+    padding-top: 20px;
+    border-top: 1px solid var(--hairline);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--mute);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  a { color: var(--brass); }
+</style>
+</head>
+<body>
+
+  <div class="signal-panel">
+    <div class="mascots" id="mascotStrip"></div>
+    <div class="status-badge">
+      <span class="status-dot"></span>
+      LOCAL · OFFLINE · NO CLOUD
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="hero">
+      <div class="eyebrow">Ollama · 3-model bench</div>
+      <h1>Three minds.<br><span>Zero cloud.</span></h1>
+      <p>Every response below is generated entirely on this machine — no API, no network round-trip, no data leaving the device. Pick a model and see the tradeoff for yourself.</p>
+    </div>
+
+    <div class="cards" id="modelCards"></div>
+
+    <div class="console-label">Prompt</div>
+    <textarea id="prompt" placeholder="Ask something — try a code request, a summary, or a bit of reasoning..."></textarea>
+    <div class="run-row">
+      <button class="generate" id="send">Run inference</button>
+    </div>
+
+    <div class="output-panel" id="outputPanel">
+      <div class="output-header">
+        <span class="output-header-label">Output</span>
+        <span class="output-model-tag" id="outputModelTag"></span>
+      </div>
+      <div class="output-body" id="output"></div>
+      <div class="telemetry" id="telemetry"></div>
+    </div>
+
+    <footer>
+      <span>Backend: FastAPI → Ollama (localhost:11434)</span>
+      <span>Benchmarked on RTX 3050 Laptop, 4GB VRAM · 16GB RAM</span>
+    </footer>
+  </div>
+
+<script>
+const API = "http://localhost:8000";
+
+// Real benchmark data from this project's Phase 3/4 results — drives both the
+// card copy and the mascot "personality" below.
+const MODEL_META = {
+  "phi3:mini": {
+    label: "phi3:mini",
+    desc: "Fastest token generation, but coherence drops under load — occasionally rambles past the end of a task.",
+    tokPerSec: "26.8",
+    quality: "2.6",
+    color: "#C98A3B",
+    mascot: (active) => `
+      <svg viewBox="0 0 40 40" fill="none">
+        <circle cx="20" cy="20" r="16" fill="#212B30" stroke="${active ? '#C98A3B' : '#3A454A'}" stroke-width="1.5"/>
+        <path d="M22 10 L14 22 H19 L17 30 L27 17 H21 Z" fill="${active ? '#C98A3B' : '#5A6469'}"/>
+      </svg>`
+  },
+  "llama3.1:8b": {
+    label: "llama3.1:8b",
+    desc: "Balanced: strong quality with the best real-world response time of the three on this hardware.",
+    tokPerSec: "11.5",
+    quality: "4.8",
+    color: "#6FA787",
+    mascot: (active) => `
+      <svg viewBox="0 0 40 40" fill="none">
+        <circle cx="20" cy="20" r="16" fill="#212B30" stroke="${active ? '#6FA787' : '#3A454A'}" stroke-width="1.5"/>
+        <rect x="12" y="18" width="16" height="3" rx="1.5" fill="${active ? '#6FA787' : '#5A6469'}"/>
+        <circle cx="14" cy="19.5" r="4.5" fill="none" stroke="${active ? '#6FA787' : '#5A6469'}" stroke-width="1.5"/>
+        <circle cx="26" cy="19.5" r="4.5" fill="none" stroke="${active ? '#6FA787' : '#5A6469'}" stroke-width="1.5"/>
+      </svg>`
+  },
+  "gemma2:9b": {
+    label: "gemma2:9b",
+    desc: "Highest quality score of the three, at the cost of the slowest, most VRAM-constrained inference.",
+    tokPerSec: "8.2",
+    quality: "5.0",
+    color: "#B5533C",
+    mascot: (active) => `
+      <svg viewBox="0 0 40 40" fill="none">
+        <circle cx="20" cy="20" r="16" fill="#212B30" stroke="${active ? '#B5533C' : '#3A454A'}" stroke-width="1.5"/>
+        <path d="M20 10 L27 14 V22 C27 27 24 29.5 20 31 C16 29.5 13 27 13 22 V14 Z"
+              fill="none" stroke="${active ? '#B5533C' : '#5A6469'}" stroke-width="1.8"/>
+      </svg>`
+  }
+};
+
+const MODEL_ORDER = ["phi3:mini", "llama3.1:8b", "gemma2:9b"];
+let selectedModel = null;
+let availableModels = [];
+
+function renderMascotStrip() {
+  const strip = document.getElementById("mascotStrip");
+  strip.innerHTML = MODEL_ORDER
+    .filter(m => availableModels.includes(m))
+    .map(m => `
+      <div class="mascot-slot ${m === selectedModel ? 'active' : ''}" data-model="${m}">
+        ${MODEL_META[m].mascot(m === selectedModel)}
+      </div>
+    `).join("");
+}
+
+function renderCards() {
+  const container = document.getElementById("modelCards");
+  container.innerHTML = MODEL_ORDER
+    .filter(m => availableModels.includes(m))
+    .map(m => {
+      const meta = MODEL_META[m];
+      return `
+        <div class="card ${m === selectedModel ? 'selected' : ''}" data-model="${m}">
+          <div class="card-icon">${meta.mascot(true)}</div>
+          <div class="card-name">${meta.label}</div>
+          <div class="card-desc">${meta.desc}</div>
+          <div class="card-stats">
+            <span class="stat-chip"><b>${meta.tokPerSec}</b> tok/s</span>
+            <span class="stat-chip"><b>${meta.quality}</b>/5 quality</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+  container.querySelectorAll(".card").forEach(card => {
+    card.addEventListener("click", () => {
+      selectedModel = card.dataset.model;
+      renderCards();
+      renderMascotStrip();
+    });
+  });
+}
+
+async function loadModels() {
+  try {
+    const res = await fetch(`${API}/api/models`);
+    const data = await res.json();
+    availableModels = data.models || [];
+  } catch (e) {
+    availableModels = MODEL_ORDER; // fallback so the UI still renders if backend is down
+  }
+  selectedModel = availableModels[0] || null;
+  renderCards();
+  renderMascotStrip();
+}
+
+async function generate() {
+  if (!selectedModel) return;
+  const promptEl = document.getElementById("prompt");
+  const prompt = promptEl.value.trim();
+  if (!prompt) return;
+
+  const outputPanel = document.getElementById("outputPanel");
+  const output = document.getElementById("output");
+  const telemetry = document.getElementById("telemetry");
+  const sendBtn = document.getElementById("send");
+  const outputModelTag = document.getElementById("outputModelTag");
+
+  outputPanel.classList.add("visible");
+  outputModelTag.textContent = selectedModel;
+  output.innerHTML = '<span class="cursor"></span>';
+  telemetry.innerHTML = `<span>generating<b>...</b></span>`;
+  sendBtn.disabled = true;
+  sendBtn.textContent = "Running...";
+
+  const start = performance.now();
+  let firstTokenTime = null;
+  let fullText = "";
+
+  try {
+    const res = await fetch(`${API}/api/generate/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: selectedModel, prompt })
+    });
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (firstTokenTime === null) firstTokenTime = performance.now();
+      fullText += decoder.decode(value, { stream: true });
+      output.innerHTML = fullText.replace(/</g, "&lt;") + '<span class="cursor"></span>';
+      output.scrollTop = output.scrollHeight;
+    }
+  } catch (e) {
+    output.innerHTML = `[connection error — is the FastAPI backend running on localhost:8000?]`;
+  }
+
+  output.innerHTML = fullText.replace(/</g, "&lt;");
+
+  const totalTime = ((performance.now() - start) / 1000).toFixed(2);
+  const ttft = firstTokenTime ? ((firstTokenTime - start) / 1000).toFixed(2) : "n/a";
+  const approxTokens = Math.round(fullText.split(/\s+/).length * 1.3);
+  const tokPerSec = totalTime > 0 ? (approxTokens / totalTime).toFixed(1) : "n/a";
+
+  telemetry.innerHTML = `
+    <span>total <b>${totalTime}s</b></span>
+    <span>first token <b>${ttft}s</b></span>
+    <span>~<b>${tokPerSec}</b> tok/s (client-estimated)</span>
+  `;
+
+  sendBtn.disabled = false;
+  sendBtn.textContent = "Run inference";
+}
+
+document.getElementById("send").addEventListener("click", generate);
+loadModels();
+</script>
+</body>
+</html>

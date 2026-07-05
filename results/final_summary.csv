@@ -1,0 +1,4 @@
+model,avg_tokens_per_second,avg_wall_clock_seconds,avg_correctness,avg_coherence,avg_task_completion,avg_quality_overall
+phi3:mini,26.82,28.77,2.93,2.33,2.67,2.64
+llama3.1:8b,11.51,25.88,4.8,4.93,4.73,4.82
+gemma2:9b,8.18,37.68,5.0,5.0,5.0,5.0

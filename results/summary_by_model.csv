@@ -1,0 +1,4 @@
+model,avg_tokens_per_second,std_tokens_per_second,avg_wall_clock_seconds,std_wall_clock_seconds,avg_response_tokens,min_tokens_per_second,max_tokens_per_second,n_runs
+gemma2:9b,8.18,0.62,37.68,35.81,267.77,6.93,9.78,30
+llama3.1:8b,11.51,0.69,25.88,21.57,253.73,10.07,12.66,30
+phi3:mini,26.82,3.49,28.77,36.3,597.17,18.66,32.34,30
